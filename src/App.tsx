@@ -753,6 +753,14 @@ export function App() {
         <div className="max-w-[1600px] mx-auto pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] font-mono uppercase tracking-widest text-[#666666]">
           <span>© 2026 KINETIC ATELIER. ALL RIGHTS RESERVED.</span>
           <span>MILAN · TOKYO · NEW YORK</span>
+          <a
+            href="https://www.synexai.in/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-[#FAFAFA] transition-colors"
+          >
+            DEVELOPED BY <span className="underline underline-offset-4">SYNEXAI</span>
+          </a>
         </div>
       </footer>
 
