@@ -277,7 +277,7 @@ export function App() {
       {page === 'HOME' && (
         <>
           {/* Full-Bleed Editorial Hero Carousel */}
-          <section id="top" className="relative h-[100svh] min-h-[560px] w-full overflow-hidden bg-[#0A0A0A]">
+          <section id="top" className="relative h-[100lvh] min-h-[560px] w-full overflow-hidden bg-[#0A0A0A]">
             {HERO_SLIDES.map((slide, idx) => (
               <img
                 key={slide.src}
@@ -290,7 +290,7 @@ export function App() {
             ))}
             <div className="absolute inset-0 bg-[#0A0A0A]/30 md:bg-transparent md:bg-gradient-to-r md:from-[#0A0A0A]/55 md:via-[#0A0A0A]/15 md:to-transparent" />
 
-            <div className="relative z-10 h-full max-w-[1600px] mx-auto px-6 md:px-12 pt-20 flex flex-col items-start justify-center text-left text-[#FAFAFA]">
+            <div className="relative z-10 h-full max-w-[1600px] mx-auto px-6 md:px-12 pt-20 pb-[calc(100lvh-100svh)] flex flex-col items-start justify-center text-left text-[#FAFAFA]">
               <p className="text-[11px] font-mono uppercase tracking-[0.25em] text-[#E5E5E5] mb-4">
                 {HERO_SLIDES[heroSlide].eyebrow}
               </p>
@@ -309,7 +309,7 @@ export function App() {
             </div>
 
             {/* Slide Indicators */}
-            <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2.5">
+            <div className="absolute bottom-[calc(100lvh-100svh+2rem)] left-1/2 -translate-x-1/2 z-10 flex items-center gap-2.5">
               {HERO_SLIDES.map((slide, idx) => (
                 <button
                   key={slide.src}
