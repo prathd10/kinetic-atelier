@@ -5,6 +5,13 @@ import { formatPrice, type CurrencyCode } from './utils/currency';
 import { IntroLoader } from './components/IntroLoader';
 import { ProductModal } from './components/ProductModal';
 import { CartDrawer, type CartItem } from './components/CartDrawer';
+import { ChatBot } from './components/ChatBot';
+import { AboutPage } from './pages/AboutPage';
+import { GalleryPage } from './pages/GalleryPage';
+import { ContactPage } from './pages/ContactPage';
+import { LegalPage } from './pages/LegalPage';
+import { PRIVACY, TERMS } from './data/legal';
+import { MENU_PAGES, hashFor, pageFromHash, type PageView } from './navigation';
 
 const HERO_SLIDES = [
   {
@@ -27,7 +34,6 @@ const HERO_SLIDES = [
   },
 ];
 
-type PageView = 'HOME' | 'COLLECTION' | 'LOOKBOOK' | 'JOURNAL' | 'ATELIER';
 type SortOption = 'FEATURED' | 'PRICE_ASC' | 'PRICE_DESC';
 
 const CATEGORIES: { label: string; value: ProductCategory; count: number }[] = [
@@ -40,7 +46,7 @@ const CATEGORIES: { label: string; value: ProductCategory; count: number }[] = [
 const LOOKBOOK_IMAGES = [
   {
     src: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1400&q=85',
-    caption: 'LOOK 01 / OVERSIZED JERSEY & TAILORED WOOL',
+    caption: 'LOOK 01 / OVERSIZED JERSEY & TAILORED WOOL (YES, THIS IS A SAMPLE SITE)',
   },
   {
     src: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1400&q=85',
@@ -54,11 +60,19 @@ const LOOKBOOK_IMAGES = [
     src: 'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=1400&q=85',
     caption: 'LOOK 04 / PASTEL PIGMENT-DYED CAPSULE',
   },
+  {
+    src: 'https://images.unsplash.com/photo-1483985988655-719372d3522b?auto=format&fit=crop&w=1400&q=85',
+    caption: 'LOOK 05 / EDITORIAL STREETWEAR (BUILT TO IMPRESS YOU)',
+  },
+  {
+    src: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1400&q=85',
+    caption: 'LOOK 06 / MILAN SHOWROOM ARCHIVE',
+  },
 ];
 
 export function App() {
   const [introDone, setIntroDone] = useState(false);
-  const [page, setPage] = useState<PageView>('HOME');
+  const [page, setPage] = useState<PageView>(pageFromHash);
   const [activeCategory, setActiveCategory] = useState<ProductCategory>('ALL');
   const [sortBy, setSortBy] = useState<SortOption>('FEATURED');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -74,6 +88,12 @@ export function App() {
   const [subscribed, setSubscribed] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [heroSlide, setHeroSlide] = useState(0);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 2200);
+  };
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -112,9 +132,45 @@ export function App() {
     );
   }, [searchQuery]);
 
+  // Keep the page in sync with the URL hash so pages are linkable and Back works.
+  useEffect(() => {
+    const onHashChange = () => {
+      setPage(pageFromHash());
+      window.scrollTo({ top: 0 });
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  useEffect(() => {
+    const els = document.querySelectorAll('.reveal-section');
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12 }
+    );
+    els.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [page, activeCategory]);
+
   const navigateTo = (nextPage: PageView) => {
-    setPage(nextPage);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (nextPage === page) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (nextPage === 'HOME') {
+      history.pushState(null, '', window.location.pathname + window.location.search);
+      setPage('HOME');
+      window.scrollTo({ top: 0 });
+    } else {
+      window.location.hash = hashFor(nextPage);
+    }
   };
 
   const filteredProducts = useMemo(() => {
@@ -129,7 +185,9 @@ export function App() {
 
   const toggleWishlist = (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
-    setWishlist((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
+    const exists = wishlist.includes(id);
+    setWishlist((prev) => (exists ? prev.filter((item) => item !== id) : [...prev, id]));
+    showToast(exists ? 'REMOVED FROM WISHLIST' : 'SAVED TO WISHLIST');
   };
 
   const wishlistProducts = useMemo(
@@ -154,6 +212,7 @@ export function App() {
       }
       return [...prev, { product, size, colorName, quantity: 1 }];
     });
+    showToast(`ADDED TO BAG: ${product.name}`);
   };
 
   const handleUpdateQty = (index: number, delta: number) => {
@@ -213,10 +272,10 @@ export function App() {
           </div>
 
           <div className="mt-3.5 flex items-start justify-between gap-3">
-            <h3 className="font-display text-sm font-bold uppercase tracking-tight group-hover:underline">
+            <h3 className="font-ui text-[13px] font-bold uppercase tracking-wide group-hover:underline">
               {product.name}
             </h3>
-            <span className="font-mono text-sm font-medium shrink-0">
+            <span className="font-body text-sm font-semibold tabular-nums shrink-0">
               {formatPrice(product.price, currency)}
             </span>
           </div>
@@ -284,7 +343,7 @@ export function App() {
                 src={slide.src}
                 alt={slide.title}
                 className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-1000 ${
-                  idx === heroSlide ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                  idx === heroSlide ? 'opacity-100 animate-hero-zoom' : 'opacity-0 pointer-events-none'
                 }`}
               />
             ))}
@@ -633,21 +692,21 @@ export function App() {
                 date: 'NOV 2026',
                 title: 'ON 340GSM JERSEY & BOXY PROPORTION',
                 excerpt:
-                  'Why fabric weight and dropped shoulder geometry define the silhouette of Drop 01.',
+                  'Why fabric weight and dropped shoulder geometry define the silhouette of Drop 01—and why you should probably hire us to build your actual store.',
                 img: 'https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?auto=format&fit=crop&w=1000&q=85',
               },
               {
                 date: 'OCT 2026',
                 title: 'INSIDE OUR PORTUGUESE KNITTING MILL',
                 excerpt:
-                  'A look at the custom pigment-dyeing and enzyme-washing process behind our pastel capsule.',
+                  'Full disclosure: we do not own a mill in Portugal. This is a demo site crafted purely to show you what your brand could look like.',
                 img: 'https://images.unsplash.com/photo-1503341504253-dff4815485f1?auto=format&fit=crop&w=1000&q=85',
               },
               {
                 date: 'SEP 2026',
                 title: 'MILAN / TOKYO: AUTUMN PRESENTATION',
                 excerpt:
-                  'Recapping our private showroom installation featuring architectural wool trousers and footwear.',
+                  'If you made it all the way to the Journal page, you are clearly doing due diligence. Let us build yours next.',
                 img: 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1000&q=85',
               },
             ].map((post) => (
@@ -672,48 +731,31 @@ export function App() {
         </section>
       )}
 
-      {page === 'ATELIER' && (
-        <section className="max-w-[1600px] mx-auto px-5 md:px-10 pt-28 pb-24">
-          <div className="pb-8 border-b border-[#E5E5E5]">
+      {page === 'ABOUT' && <AboutPage onNavigate={navigateTo} />}
+      {page === 'GALLERY' && <GalleryPage />}
+      {page === 'CONTACT' && <ContactPage />}
+      {page === 'PRIVACY' && <LegalPage doc={PRIVACY} onNavigate={navigateTo} />}
+      {page === 'TERMS' && <LegalPage doc={TERMS} onNavigate={navigateTo} />}
+
+      {/* Client Inquiry Banner */}
+      <section className="bg-[#ECEBE6] text-[#0A0A0A] px-5 md:px-10 py-14 border-t border-[#E5E5E5]">
+        <div className="max-w-[1600px] mx-auto flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div>
             <p className="text-[11px] font-mono uppercase tracking-[0.25em] text-[#666666] mb-2">
-              THE HOUSE
+              DEMO STOREFRONT
             </p>
-            <h1 className="font-display text-[clamp(1.5rem,8vw,2.25rem)] md:text-6xl font-extrabold uppercase tracking-tight">
-              KINETIC ATELIER
-            </h1>
+            <h2 className="font-display text-2xl md:text-4xl font-extrabold uppercase tracking-tight">
+              LIKE WHAT YOU SEE? LET&apos;S BUILD YOURS.
+            </h2>
           </div>
-
-          <div className="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-12">
-            <div className="lg:col-span-6 space-y-6 text-base leading-relaxed text-[#333333]">
-              <p>
-                Founded between Milan and Tokyo, Kinetic Atelier approaches streetwear through
-                architectural pattern-making. Rather than relying on loud graphics, each garment is
-                defined by proportion, fabric weight, and seam placement.
-              </p>
-              <p>
-                Our jersey program is custom-knitted in northern Portugal from 100% organic combed
-                cotton, while our tailored trousers and footwear are crafted in small batches in
-                Italy.
-              </p>
-            </div>
-
-            <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-3 gap-6">
-              {[
-                { city: 'MILAN', address: 'VIA SOLFERINO 18, 20121 MILANO' },
-                { city: 'TOKYO', address: '5-7-21 MINAMI-AOYAMA, MINATO-KU' },
-                { city: 'NEW YORK', address: '112 MERCER ST, SOHO, NY 10012' },
-              ].map((loc) => (
-                <div key={loc.city} className="border-t border-[#0A0A0A] pt-4">
-                  <h3 className="font-display text-base font-extrabold uppercase">{loc.city}</h3>
-                  <p className="mt-2 text-xs font-mono text-[#666666] leading-relaxed">
-                    {loc.address}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
+          <a
+            href="mailto:hello@kineticatelier.studio?subject=Website%20Inquiry"
+            className="self-start md:self-center px-8 py-4 bg-[#0A0A0A] text-[#FAFAFA] font-mono text-xs uppercase tracking-[0.2em] hover:bg-[#262626] transition-colors"
+          >
+            BOOK A SIMILAR SITE
+          </a>
+        </div>
+      </section>
 
       {/* Minimal Footer */}
       <footer className="bg-[#0A0A0A] text-[#FAFAFA] px-5 md:px-10 py-16 border-t border-[#262626]">
@@ -748,6 +790,31 @@ export function App() {
               </button>
             </form>
           </div>
+        </div>
+
+        <div className="font-body max-w-[1600px] mx-auto py-12 grid grid-cols-2 md:grid-cols-3 gap-10 border-b border-[#262626]">
+          {[
+            { title: 'Shop', links: [['Collection', 'COLLECTION'], ['Lookbook', 'LOOKBOOK'], ['Gallery', 'GALLERY']] },
+            { title: 'Company', links: [['About us', 'ABOUT'], ['Journal', 'JOURNAL'], ['Contact', 'CONTACT']] },
+            { title: 'Legal', links: [['Privacy policy', 'PRIVACY'], ['Terms & conditions', 'TERMS']] },
+          ].map((col) => (
+            <div key={col.title}>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#737373]">{col.title}</p>
+              <ul className="mt-4 space-y-2.5">
+                {col.links.map(([label, target]) => (
+                  <li key={target}>
+                    <button
+                      type="button"
+                      onClick={() => navigateTo(target as PageView)}
+                      className="text-[15px] text-[#D4D4D4] hover:text-white transition-colors cursor-pointer"
+                    >
+                      {label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
 
         <div className="max-w-[1600px] mx-auto pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] font-mono uppercase tracking-widest text-[#666666]">
@@ -807,7 +874,7 @@ export function App() {
           </form>
 
           <nav className="flex flex-col gap-6 my-auto py-8">
-            {(['HOME', 'COLLECTION', 'LOOKBOOK', 'JOURNAL', 'ATELIER'] as PageView[]).map((item) => (
+            {MENU_PAGES.map(({ page: item, label }) => (
               <button
                 key={item}
                 type="button"
@@ -819,7 +886,7 @@ export function App() {
                   page === item ? 'underline underline-offset-8' : 'opacity-80 hover:opacity-100'
                 }`}
               >
-                {item}
+                {label}
               </button>
             ))}
           </nav>
@@ -872,6 +939,10 @@ export function App() {
         />
       )}
 
+      {introDone && (
+        <ChatBot currency={currency} onSelectProduct={(p) => setSelectedProduct(p)} />
+      )}
+
       <CartDrawer
         isOpen={cartOpen}
         items={cart}
@@ -881,6 +952,12 @@ export function App() {
         onRemove={handleRemove}
         onClear={() => setCart([])}
       />
+
+      {toast && (
+        <div className="fixed top-24 right-6 z-50 bg-[#0A0A0A] text-[#FAFAFA] border border-[#FAFAFA]/20 px-5 py-3 text-[11px] font-mono uppercase tracking-[0.2em] shadow-lg">
+          {toast}
+        </div>
+      )}
 
       {searchOpen && (
         <div

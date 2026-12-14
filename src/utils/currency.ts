@@ -12,3 +12,8 @@ export function formatPrice(usdAmount: number, currency: CurrencyCode): string {
   const converted = Math.round(usdAmount * rate);
   return `${symbol}${converted.toLocaleString()}`;
 }
+
+/** Converts an amount typed in the given currency back to USD (catalog prices are stored in USD). */
+export function toUsd(amount: number, currency: CurrencyCode): number {
+  return amount / CURRENCY_CONFIG[currency].rate;
+}
